@@ -1,0 +1,606 @@
+<!--
+ChatSurface Station Lander — Canonical v1.0
+Drop-in template for any .chat station domain (support.chat, refund.chat, etc.)
+- One-screen, cohesive with chatsurface.com
+- Quiet conversion (builder access + stewardship)
+- Rotating "Other stations" grid
+- Formspree wiring included
+USAGE:
+1) Replace the CONFIG block values.
+2) Update STATION_POOL list to your actual stations.
+3) Set FORMSPREE_ENDPOINT + THANKS_URL.
+4) Deploy as index.html at each .chat root.
+-->
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>support.chat — ChatSurface Station</title>
+  <meta name="description" content="support.chat is a high-intent portal for support conversations. Part of the ChatSurface network." />
+  <meta name="robots" content="index,follow" />
+  <link rel="canonical" href="https://support.chat/" />
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="support.chat" />
+  <meta property="og:description" content="A public portal for support conversations. A ChatSurface station." />
+  <meta property="og:url" content="https://support.chat/" />
+  <meta property="og:image" content="https://support.chat/og.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+
+  <!-- Favicons (adjust paths per domain) -->
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+
+  <style>
+    :root{
+      --bg:#0b0b0c;
+      --panel:#111114;
+      --ink:#f5f5f7;
+
+      --muted:rgba(245,245,247,.70);
+      --muted2:rgba(245,245,247,.55);
+      --line:rgba(245,245,247,.12);
+
+      --accent:#23d18b;
+      --radius:18px;
+      --radiusSm:14px;
+      --shadow: 0 18px 60px rgba(0,0,0,.45);
+      --max: 980px;
+
+      --sans: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+      --track:.14em;
+    }
+
+    *{ box-sizing:border-box; margin:0; padding:0; }
+    html, body{ width:100%; overflow-x:hidden; }
+
+    body{
+      background: radial-gradient(1200px 600px at 50% 0%, rgba(35,209,139,.10), transparent 60%),
+                  radial-gradient(900px 500px at 10% 30%, rgba(35,209,139,.07), transparent 55%),
+                  var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      text-rendering: optimizeLegibility;
+      padding: 28px 20px 60px;
+    }
+
+    a{ color:inherit; text-decoration:none; }
+    a:hover{ opacity:.92; }
+
+    .wrap{ max-width: var(--max); margin: 0 auto; }
+
+    header{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:16px;
+      padding: 10px 6px 18px;
+    }
+
+    .brand{
+      display:flex;
+      align-items:baseline;
+      gap:10px;
+      letter-spacing:-0.01em;
+      font-weight:650;
+      white-space:nowrap;
+    }
+
+    .sig{
+      width:10px; height:10px; border-radius:999px;
+      background: var(--accent);
+      box-shadow: 0 0 0 4px rgba(35,209,139,.12);
+      transform: translateY(-1px);
+    }
+
+    .toplink{
+      font-size:12px;
+      letter-spacing: var(--track);
+      text-transform: uppercase;
+      color: var(--muted2);
+      padding: 10px 10px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+    }
+    .toplink:hover{ border-color: var(--line); color: var(--muted); }
+
+    .hero{
+      margin-top: 10px;
+      background: linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,.02));
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 28px 22px 20px;
+    }
+
+    .kicker{
+      font-size:12px;
+      letter-spacing: var(--track);
+      text-transform: uppercase;
+      color: var(--muted2);
+      margin-bottom: 10px;
+      display:flex;
+      align-items:center;
+      gap:10px;
+      justify-content:flex-start;
+      flex-wrap:wrap;
+    }
+
+    .kdot{
+      width:7px; height:7px; border-radius:999px;
+      background: rgba(35,209,139,.85);
+      box-shadow: 0 0 0 3px rgba(35,209,139,.12);
+    }
+
+    h1{
+      font-size: clamp(28px, 4.2vw, 44px);
+      line-height: 1.12;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+      max-width: 34ch;
+    }
+
+    .lede{
+      color: var(--muted);
+      line-height: 1.75;
+      font-size: 15px;
+      max-width: 86ch;
+    }
+
+    .rail{
+      margin-top: 18px;
+      border-top: 1px solid var(--line);
+      padding-top: 18px;
+      display:grid;
+      grid-template-columns: 1.06fr .94fr;
+      gap: 14px;
+    }
+
+    .panel{
+      border: 1px solid rgba(245,245,247,.10);
+      border-radius: var(--radiusSm);
+      background: rgba(255,255,255,.02);
+      padding: 16px;
+    }
+
+    .panelTitle{
+      font-size:12px;
+      letter-spacing: var(--track);
+      text-transform: uppercase;
+      color: var(--muted2);
+      margin-bottom: 12px;
+    }
+
+    .bullets{
+      margin: 0;
+      padding-left: 18px;
+      color: var(--muted);
+      font-size: 13.5px;
+      line-height: 1.7;
+    }
+    .bullets li{ margin-bottom: 8px; }
+    .bullets li:last-child{ margin-bottom: 0; }
+
+    .stations{
+      display:grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .station{
+      border: 1px solid rgba(245,245,247,.10);
+      border-radius: 14px;
+      padding: 12px 12px 11px;
+      background: rgba(255,255,255,.02);
+      min-height: 84px;
+    }
+    .station:hover{ border-color: rgba(35,209,139,.28); }
+
+    .stationName{
+      font-weight: 650;
+      letter-spacing: .01em;
+      font-size: 13.5px;
+      margin-bottom: 6px;
+    }
+
+    .stationMeta{
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: var(--muted);
+    }
+
+    .badge{
+      margin-top: 10px;
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      font-size:11px;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: var(--muted2);
+    }
+    .badgeDot{
+      width:7px; height:7px; border-radius:999px;
+      background: rgba(35,209,139,.85);
+      box-shadow: 0 0 0 3px rgba(35,209,139,.12);
+    }
+
+    .side p{
+      color: var(--muted);
+      font-size: 13.5px;
+      line-height: 1.7;
+      margin-bottom: 10px;
+    }
+
+    .ctaRow{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      margin-top: 12px;
+    }
+
+    .btn{
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      gap:8px;
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(245,245,247,.14);
+      background: rgba(255,255,255,.02);
+      color: var(--ink);
+      font-size: 12px;
+      letter-spacing: .10em;
+      text-transform: uppercase;
+      white-space:nowrap;
+      cursor:pointer;
+    }
+    .btn:hover{ border-color: rgba(35,209,139,.35); }
+    .btn.primary{
+      border-color: rgba(35,209,139,.38);
+      background: rgba(35,209,139,.08);
+    }
+
+    .fineprint{
+      margin-top: 12px;
+      color: var(--muted2);
+      font-size: 12px;
+      line-height: 1.7;
+      max-width: 90ch;
+    }
+
+    .divider{
+      height:1px;
+      background: var(--line);
+      margin: 14px 0;
+    }
+
+    /* Intake form (one-screen, quiet) */
+    .intake{
+      display:grid;
+      gap:10px;
+      margin-top: 10px;
+    }
+
+    .intake input, .intake textarea, .intake select{
+      width:100%;
+      border-radius: 12px;
+      border: 1px solid rgba(245,245,247,.14);
+      background: rgba(255,255,255,.02);
+      color: var(--ink);
+      padding: 11px 12px;
+      font: inherit;
+      font-size: 13.5px;
+      outline: none;
+    }
+
+    .intake textarea{ min-height: 90px; resize: vertical; }
+
+    .intake input:focus,
+    .intake textarea:focus,
+    .intake select:focus{
+      border-color: rgba(35,209,139,.45);
+      box-shadow: 0 0 0 3px rgba(35,209,139,.12);
+    }
+
+    .status{
+      color: var(--muted2);
+      font-size: 12px;
+      line-height: 1.6;
+      min-height: 18px;
+    }
+
+    footer{
+      margin-top: 14px;
+      text-align:center;
+      color: var(--muted2);
+      font-size: 12px;
+      letter-spacing: .10em;
+      text-transform: uppercase;
+      padding: 14px 0 0;
+      border-top: 1px solid rgba(245,245,247,.10);
+    }
+
+    @media (max-width: 860px){
+      .rail{ grid-template-columns: 1fr; }
+      .stations{ grid-template-columns: 1fr; }
+    }
+    @media (max-width: 520px){
+      body{ padding: 22px 16px 54px; }
+      .hero{ padding: 26px 18px 18px; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <header>
+      <a class="brand" id="brandLink" href="/" aria-label="Station home">
+        <span class="sig" aria-hidden="true"></span>
+        <span id="stationDomain">support.chat</span>
+      </a>
+
+      <a class="toplink" id="networkLink" href="https://chatsurface.com/" rel="noopener">
+        ← ChatSurface network
+      </a>
+    </header>
+
+    <main class="hero" role="main">
+      <div class="kicker">
+        <span class="kdot" aria-hidden="true"></span>
+        <span id="kickerText">Public portal for support conversations</span>
+      </div>
+
+      <h1 id="headline">A high-intent station for resolving support requests.</h1>
+
+      <p class="lede" id="lede">
+        <span id="domainInline">support.chat</span> is part of the ChatSurface portfolio — domain-native “stations” where users arrive with intent and meet compliant agent workflows.
+      </p>
+
+      <div class="rail" aria-label="Panels">
+        <!-- LEFT: Station definition + Other stations -->
+        <section class="panel" aria-label="Station panel">
+          <div class="panelTitle">This station is designed for</div>
+          <ul class="bullets" id="stationBullets">
+            <li>Routing support requests and clarifying intent.</li>
+            <li>Capturing context before escalation.</li>
+            <li>Resolving common issues with accountable workflows.</li>
+          </ul>
+
+          <div class="divider" role="separator" aria-hidden="true"></div>
+
+          <div class="panelTitle">Other stations in the network</div>
+          <div class="stations" id="stationsGrid" aria-label="Other stations grid">
+            <!-- Injected via JS -->
+          </div>
+
+          <div class="fineprint" id="gridFineprint">
+            Selected stations shown. Full inventory available privately under NDA.
+          </div>
+        </section>
+
+        <!-- RIGHT: Conversion / Intake -->
+        <aside class="panel side" aria-label="Access and inquiries">
+          <div class="panelTitle">Access</div>
+
+          <p id="accessCopy">
+            Builders and operators can request access to ship a minimal flow:
+            clarify intent → route → act → confirm → log.
+          </p>
+
+          <div class="ctaRow" aria-label="Primary actions">
+            <a class="btn primary" id="primaryBtn" href="#request">Request access →</a>
+            <a class="btn" id="stewardBtn" href="mailto:contact@assetsnow.com">Stewardship inquiry</a>
+          </div>
+
+          <div class="fineprint" id="fineprintCopy">
+            Private portfolio · qualified counterparties only · NDA available upon request.
+          </div>
+
+          <div class="divider" role="separator" aria-hidden="true"></div>
+
+          <div class="panelTitle" id="request">Request access (confidential)</div>
+
+          <!-- Formspree: configure endpoint + thank-you redirect -->
+          <form id="access-form" class="intake" method="POST" action="https://formspree.io/f/YOUR_FORM_ID">
+            <input name="name" required placeholder="Full name" />
+            <input name="company" required placeholder="Company" />
+            <input name="email" type="email" required placeholder="Email" />
+            <select name="interest" required>
+              <option value="" disabled selected>Interest</option>
+              <option>Build / operate an agent flow</option>
+              <option>Partnership / integration</option>
+              <option>Stewardship / acquisition</option>
+              <option>Other</option>
+            </select>
+            <textarea name="message" required placeholder="Context (use-case, authority, timeline)"></textarea>
+
+            <!-- Tracking -->
+            <input type="hidden" name="station" />
+            <input type="hidden" name="landing_url" />
+            <input type="hidden" name="referrer" />
+            <input type="hidden" name="utm_source" />
+            <input type="hidden" name="utm_medium" />
+            <input type="hidden" name="utm_campaign" />
+            <input type="hidden" name="utm_term" />
+            <input type="hidden" name="utm_content" />
+            <input type="hidden" name="user_agent" />
+            <input type="hidden" name="timezone" />
+            <input type="hidden" name="language" />
+
+            <input type="hidden" name="_subject" value="ChatSurface Station Access Request" />
+            <input type="text" name="_gotcha" style="display:none" />
+
+            <button class="btn primary" type="submit" id="submitBtn">Submit request</button>
+            <div class="status" id="status" aria-live="polite"></div>
+          </form>
+        </aside>
+      </div>
+
+      <footer>
+        ChatSurface · public portals for the agent economy · represented by assetsnow
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    /***********************
+     * CONFIG (EDIT PER DOMAIN)
+     ***********************/
+    const CONFIG = {
+      domain: "support.chat",
+      canonicalUrl: "https://support.chat/",
+      ogImage: "https://support.chat/og.png",
+      kicker: "Public portal for support conversations",
+      headline: "A high-intent station for resolving support requests.",
+      lede:
+        "support.chat is part of the ChatSurface portfolio — domain-native “stations” where users arrive with intent and meet compliant agent workflows.",
+      bullets: [
+        "Routing support requests and clarifying intent.",
+        "Capturing context before escalation.",
+        "Resolving common issues with accountable workflows."
+      ],
+
+      // Formspree endpoint + thank-you redirect
+      formspreeEndpoint: "https://formspree.io/f/YOUR_FORM_ID",
+      thanksUrl: "https://support.chat/thanks.html",
+
+      // Mailto for stewardship inquiries
+      stewardshipEmail: "contact@assetsnow.com",
+
+      // How many other stations to show
+      showStations: 4
+    };
+
+    /***********************
+     * STATION POOL (GLOBAL LIST)
+     * Keep this identical across all .chat landers.
+     * The script will randomly select N stations excluding the current domain.
+     ***********************/
+    const STATION_POOL = [
+      { domain: "support.chat",  meta: "Resolve issues. Route intents. Escalate responsibly." },
+      { domain: "refund.chat",   meta: "Refund eligibility. Status updates. Documentation capture." },
+      { domain: "tracking.chat", meta: "Track shipments. Handle exceptions. Confirm delivery." },
+      { domain: "negotiate.chat",meta: "Negotiate terms. Capture constraints. Close cleanly." },
+      { domain: "payments.chat", meta: "Initiate payments. Confirm receipt. Handle exceptions." },
+      { domain: "contact.chat",  meta: "Initial contact. Route inquiries. Capture context cleanly." },
+      { domain: "invoice.chat",  meta: "Generate invoices. Collect details. Route to payment." },
+      { domain: "access.chat",   meta: "Access requests. Identity checks. Permissioned entry." }
+    ];
+
+    /***********************
+     * APPLY CONFIG TO PAGE
+     ***********************/
+    const setText = (id, text) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = text;
+    };
+
+    setText("stationDomain", CONFIG.domain);
+    setText("kickerText", CONFIG.kicker);
+    setText("headline", CONFIG.headline);
+    setText("lede", CONFIG.lede);
+    setText("domainInline", CONFIG.domain);
+
+    // Make sure header brand link stays root (station homepage)
+    const brandLink = document.getElementById("brandLink");
+    if (brandLink) brandLink.href = "/";
+
+    // Wire stewardship email
+    const stewardBtn = document.getElementById("stewardBtn");
+    if (stewardBtn) stewardBtn.href = `mailto:${CONFIG.stewardshipEmail}`;
+
+    // Bullets
+    const bulletsEl = document.getElementById("stationBullets");
+    if (bulletsEl) {
+      bulletsEl.innerHTML = CONFIG.bullets.map(b => `<li>${b}</li>`).join("");
+    }
+
+    // Formspree action
+    const form = document.getElementById("access-form");
+    if (form) form.action = CONFIG.formspreeEndpoint;
+
+    /***********************
+     * STATION GRID (RANDOM, EXCLUDING CURRENT)
+     ***********************/
+    function sampleStations(n) {
+      const pool = STATION_POOL.filter(s => s.domain !== CONFIG.domain);
+      // Shuffle
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+      return pool.slice(0, n);
+    }
+
+    const stationsGrid = document.getElementById("stationsGrid");
+    if (stationsGrid) {
+      const picks = sampleStations(CONFIG.showStations);
+      stationsGrid.innerHTML = picks.map(s => {
+        const href = `https://${s.domain}/`;
+        return `
+          <a class="station" href="${href}" rel="noopener" aria-label="${s.domain}">
+            <div class="stationName">${s.domain}</div>
+            <div class="stationMeta">${s.meta}</div>
+            <div class="badge"><span class="badgeDot" aria-hidden="true"></span>Station</div>
+          </a>
+        `;
+      }).join("");
+    }
+
+    /***********************
+     * TRACKING + FORMSPREE SUBMIT (AJAX + REDIRECT)
+     ***********************/
+    (function(){
+      if (!form) return;
+      const status = document.getElementById("status");
+
+      const setVal = (name, value) => {
+        const el = form.querySelector(`[name="${name}"]`);
+        if (el) el.value = value || "";
+      };
+
+      // Station + attribution
+      setVal("station", CONFIG.domain);
+      setVal("landing_url", location.href);
+      setVal("referrer", document.referrer || "");
+      setVal("user_agent", navigator.userAgent || "");
+      setVal("timezone", Intl.DateTimeFormat().resolvedOptions().timeZone || "");
+      setVal("language", navigator.language || "");
+
+      // UTMs
+      const params = new URLSearchParams(location.search);
+      ["utm_source","utm_medium","utm_campaign","utm_term","utm_content"].forEach(k => setVal(k, params.get(k)));
+
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (status) status.textContent = "Sending…";
+
+        try {
+          const res = await fetch(form.action, {
+            method: "POST",
+            body: new FormData(form),
+            headers: { "Accept": "application/json" }
+          });
+
+          if (!res.ok) throw new Error("Bad response");
+
+          if (status) status.textContent = "Sent. Redirecting…";
+          form.reset();
+          window.location.href = CONFIG.thanksUrl;
+
+        } catch (err) {
+          if (status) status.textContent = `Couldn’t send right now. Please email ${CONFIG.stewardshipEmail}.`;
+          console.error("Form submit failed:", err);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
